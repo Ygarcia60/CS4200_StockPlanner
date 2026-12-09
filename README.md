@@ -198,23 +198,4 @@ validator/cost model as well as replacing the planner.
 other documented columns). `trades.csv` and `plan.json` contain execution details.
 Inspect the headers before adapting to your Assignment 1's actual input format.
 
-## Files, checks and submission screenshots
 
-Modules: data, features, model, llm, sentiment, allocation, planner, explanation,
-pipeline, adapters and gui. Background workers communicate through a queue; Tk is
-updated only on the GUI thread. Dependencies are in requirements.txt. Tests cover
-future-data invariance, both embargoes, train-only scaling, headline cutoffs,
-neutral fallbacks, explanation rejection, allocation and exact fee reconciliation.
-The desktop workflow was also exercised with a virtual display: demo load,
-background training, comparison, plan display, export, invalid input and minimum
-window size.
-
-For a submission, include the source folder, requirements.txt, README, your input
-CSVs and an exported completed run. Take screenshots of Data & splits, Training
-(scaler and losses), Compare, Signals, Portfolio and Trades. If demonstrating the
-optional LLM, include Explanation with its raw prompt, and the sentiment reasons.
-Do not include API keys. Screenshots of LLM-off runs should plainly show that the
-explanation was skipped; do not present mocked text as a live API response.
-
-This README describes the supplied brief; follow any additional instructor upload
-or walkthrough requirements when you receive them.
