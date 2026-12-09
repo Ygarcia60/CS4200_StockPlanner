@@ -2,12 +2,52 @@
   "prices": {
     "rows": 10424,
     "tickers": 8,
+    "ticker_list": [
+      "DEMO01",
+      "DEMO02",
+      "DEMO03",
+      "DEMO04",
+      "DEMO05",
+      "DEMO06",
+      "DEMO07",
+      "DEMO08"
+    ],
+    "rows_per_ticker": {
+      "DEMO01": 1303,
+      "DEMO02": 1303,
+      "DEMO03": 1303,
+      "DEMO04": 1303,
+      "DEMO05": 1303,
+      "DEMO06": 1303,
+      "DEMO07": 1303,
+      "DEMO08": 1303
+    },
     "first_date": "2019-01-02 00:00:00",
     "last_date": "2023-12-29 00:00:00"
   },
   "news": {
     "rows": 3480,
     "tickers": 8,
+    "ticker_list": [
+      "DEMO01",
+      "DEMO02",
+      "DEMO03",
+      "DEMO04",
+      "DEMO05",
+      "DEMO06",
+      "DEMO07",
+      "DEMO08"
+    ],
+    "rows_per_ticker": {
+      "DEMO01": 435,
+      "DEMO02": 435,
+      "DEMO03": 435,
+      "DEMO04": 435,
+      "DEMO05": 435,
+      "DEMO06": 435,
+      "DEMO07": 435,
+      "DEMO08": 435
+    },
     "first_date": "2019-01-02 12:00:00+00:00",
     "last_date": "2023-12-29 12:00:00+00:00"
   },

@@ -1,19 +1,17 @@
-"""Replace these two narrow adapters with your Assignment 1/2 implementations.
-Forest contract: fit on supplied training X/y only; return .predict(X)->returns.
-Planner contract: plan_trades(current, goal, fee, prices, cash)->validated dict.
-See planner.py for the exact plan schema and reference cost model.
+"""Actual submitted Assignment 1/2 code, imported rather than reimplemented.
+The source files under previous_assignments are preserved unchanged.
 """
-from sklearn.ensemble import RandomForestRegressor
-from .planner import reference_plan
+from previous_assignments.assignment2 import core as assignment2
 
 
-def train_forest(X_train, y_train, seed=42):
-    # Reference Assignment 2 adaptation: REGRESSION rather than classification,
-    # because Assignment 3 evaluates continuous forward returns for every model.
-    model=RandomForestRegressor(n_estimators=150,max_depth=8,min_samples_leaf=5,
-                               random_state=seed,n_jobs=-1)
-    return model.fit(X_train,y_train)
+def train_forest(train, trees=200, depth=6):
+    """Keep Assignment 2's classifier; only the date-safe input partition changes."""
+    labeled=train.copy()
+    labeled['label']=(labeled.forward_return>0).astype(int)
+    config=assignment2.Config('2023-01-02',trees=trees,depth=depth)
+    return assignment2.train_forest(labeled,config)
 
 
-def plan_trades(current, goal, fee, prices, cash):
-    return reference_plan(current,goal,fee,prices,cash)
+def plan_trades(current,goal,fee,prices,cash,emit=lambda *x:None):
+    from .planner import plan_with_assignment1
+    return plan_with_assignment1(current,goal,fee,prices,cash,emit)

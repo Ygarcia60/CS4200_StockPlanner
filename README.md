@@ -1,12 +1,12 @@
-# StockLab — CS 4200.02, Assignment 3
+# StockLab — CS 4200.02 integrated class project
 
-A runnable Tkinter desktop application. Python owns market data, features, dates,
-models, ranking, share counts, fees and planning. The optional LLM supplies
-headline sentiment and chooses wording for a verified plan.
+This revision integrates the submitted Assignment 1 and Assignment 2 code and
+follows Project-Walkthrough.html. Start with [DEMO_GUIDE.md](DEMO_GUIDE.md) for
+recording. See [INTEGRATION.md](INTEGRATION.md) for exact reuse and adaptations.
 
 ## Run
 
-Python 3.11 or newer recommended. Extract this folder, open a terminal in it:
+Use Python 3.11 or 3.12 with Tkinter. In this folder:
 
 ```sh
 python3 -m venv .venv
@@ -15,187 +15,170 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Windows: use `py -m venv .venv` and `.venv\Scripts\activate` instead.
-Tkinter is part of most Python installations; test with `python -m tkinter`.
-On Debian/Ubuntu install `python3-tk` if missing. On macOS, the Python.org
-installer includes Tk. No plotting library or GPU is required.
+Windows PowerShell (no activation needed):
 
-Click **Use bundled offline demo**, leave LLM disabled, then **Run complete
-pipeline**. The sidebar scrolls to reveal cash, fees and LLM settings. All seven
-tabs show stages. Export completed run saves audit tables and the finished plan.
-Changing settings requires a rerun before export.
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+```
 
-Command-line smoke run (no desktop or network required):
+Tkinter test: `python -m tkinter`. Python.org installers for Windows/macOS include
+Tk; Linux may need `python3-tk`. Startup prints a message while importing numerical
+libraries. The terminal stays occupied until you close the GUI.
+
+## Offline mode — no API key required
+
+Leave **Enable LLM API calls** unchecked. Click **Use bundled offline demo**, then
+**Run complete pipeline**. Sentiment is zero, both ANN variants run, and the
+explanation is explicitly skipped. The bundled stock histories/headlines are
+**synthetic**, not real market data or evidence of investment performance.
+
+Defaults: validation starts 2022-01-03; test starts 2023-01-02; hidden layers 32,16;
+learning rate .001; at most 60 epochs per ANN; patience 10; sentiment weight 1;
+top five; cash $10000; fee $2 **per lot trade**. Scroll the sidebar to see all inputs.
+
+CLI and tests:
 
 ```sh
-python app.py --demo --epochs 60 --out results
+python app.py --demo --epochs 30 --out results
 python -m unittest discover -s tests -v
 ```
 
-The bundled demo contains eight **synthetic** stocks, not real market quotes.
-Its default split dates work immediately. `make_demo.py` regenerates it using a
-fixed seed. `example_results/` contains a completed offline run. Its forest
-slightly beats the neural network on test RMSE; this is reported honestly.
+`example_results/` contains a real completed offline run, not a mocked LLM run.
 
-## Inputs and settings
+## Supply an API key / online mode
 
-Price history: UTF-8 CSV, long format, one row per stock per session:
+Scroll to the LLM settings in the GUI. Enter the **API base URL**, **model**, and
+**API key**, enable the checkbox, and rerun. Alternatively set these environment
+variables before launching (the GUI reads them; a .env file is NOT auto-loaded):
+
+```sh
+export LLM_BASE_URL='https://api.openai.com/v1'
+export LLM_MODEL='YOUR_JSON_CAPABLE_MODEL'
+export LLM_API_KEY='YOUR_API_KEY'
+python app.py
+```
+
+PowerShell uses `$env:LLM_MODEL = 'YOUR_JSON_CAPABLE_MODEL'` and analogous assignments.
+Use your provider's actual model identifier; no default model/key is embedded.
+`llm.py` uses an OpenAI-compatible `/chat/completions` endpoint with JSON-object
+responses. HTTPS is required except localhost. Keys are masked, never exported,
+and must not be committed or included in recordings. API calls can incur charges.
+No live paid API was used in development; live response handling is tested with mocks.
+
+Historical sentiment is computed for every eligible stock/date, **before model
+training**, using only news strictly before that date. Identical ticker/headline
+prompts are cached within the run. The GUI's maximum sentiment calls defaults to
+500; after that limit, previously cached responses remain usable and unseen prompts
+use neutral scores. One additional call explains the finished plan. Raise the limit
+if your dataset needs full coverage, allowing for API cost and runtime. There is no
+cross-run response cache. Provider errors activate a circuit breaker; malformed
+individual responses fall back to neutral without disabling later valid prompts.
+Check Data & splits and `sentiment_coverage.json` before interpreting an experiment.
+Partial coverage or all-neutral scores must be disclosed, not presented as successful
+full sentiment evaluation. LLM text can vary across runs despite temperature zero.
+
+## Input files
+
+Prices: CSV/TSV/semicolon, one row per stock per observed session:
 
 ```csv
 date,ticker,price,volume
 2023-01-03,ABC,125.50,1200000
-2023-01-04,ABC,126.10,1130000
 ```
 
-Use enough history for the moving windows and all three splits, usually multiple
-years. Prices must be positive and volumes nonnegative. Header aliases include
-symbol/stock, close/adjclose and vol. If both close and adjclose exist, close is
-selected; use an explicit `price` column to choose. Comma/semicolon/tab separators
-are detected. Conflicting duplicate ticker/date rows are rejected. Invalid numeric
-cells remain missing, affected windows are excluded, and warnings are shown;
-there is no backfill or future-informed imputation. Wide-format files must first
-be reshaped into the documented long layout.
+Assignment 2's loader accepts symbol/close aliases, a single-stock file, or wide
+pairs such as `Date,AAPL_Close,AAPL_Volume`. Prices must be positive, volumes
+nonnegative. Conflicting duplicates are rejected; missing numeric cells remain
+missing and affected feature windows are excluded, never filled with future data.
+Use daily timezone-free dates. All values must use consistent USD/share units.
 
-News CSV:
+News:
 
 ```csv
 published_at,ticker,headline
-2023-01-03T14:00:00Z,ABC,Company announces expansion
+2023-01-02T14:00:00Z,ABC,Company announces expansion
 ```
 
-Aliases date/datetime/timestamp and title/news are accepted. Naive timestamps are
-interpreted as UTC. Empty news with valid headers works with neutral sentiment.
-An input news file is required even with LLM off, for source auditing.
+Naive timestamps are UTC. A header-only news file is allowed. For each prediction
+date, use at most five headlines from the prior seven calendar days, strictly
+before that date's midnight UTC. Same-day/future news cannot enter the prompt.
 
-Optional current holdings CSV:
+Optional holdings:
 
 ```csv
 ticker,shares
 ABC,10
 ```
 
-Omitting holdings starts with cash only. Available cash is **free cash**, in
-addition to existing holdings. Shares are nonnegative integers; fee is a flat
-USD charge per executed ticker order. Every existing holding requires a price on
-the ranking date. All prices must use one currency and a consistent share basis.
-The app does not fetch quotes or adjust splits/dividends. Do not mix adjusted
-historical price units with unadjusted current holdings. Point-in-time data and a
-historically appropriate stock universe are needed for a defensible backtest.
+Omitting holdings means cash only. Available cash is free cash **in addition to**
+existing positions. Positive holdings require a quote on the decision date.
+The decision date is the last **labeled test date**, not the last CSV observation.
+This is a historical plan. Execution quotes round half-up to cents to match
+Assignment 1. Raw prices still drive model features/labels. Supply a consistent
+price/holdings basis: the app does not adjust corporate actions, fetch prices or
+repair survivorship bias in the input universe.
 
-Validation starts and test starts are inclusive YYYY-MM-DD dates. Defaults fit the
-demo. Hidden layers are comma-separated (e.g. 32,16), learning rate defaults to
-0.001, epochs to 60, sentiment weight to 0.2, top N to 5, cash to 10000 and fee to
-2.00. Validation messages explain invalid input or insufficient history.
+## Pipeline and grading audit
 
-## Leakage and model audit
+1. Load sources and show row counts, date ranges, tickers and counts per ticker.
+2. Call Assignment 2's past-only feature builder. Six features at t use data no
+   later than t-1. Add continuous label `P[t+20]/P[t]-1` for the neural networks;
+   twenty means observed sessions per ticker. Unknown terminal labels stay missing.
+3. Split chronologically; purge the last 20 observed market dates on the earlier
+   side of BOTH boundaries. Also enforce `label_end < next_boundary`, protecting
+   sparse calendars. Require at least 60 train, 20 validation and 20 test dates.
+4. Score date-safe historical headlines. Join one raw sentiment value per row.
+5. Fit normalization on TRAIN ONLY, including sentiment. Display means, population
+   standard deviations and divisors. Scale the seventh input, then multiply it by
+   the user weight. Weight zero disables it; weight one uses its full scaled value.
+   Target scaling also uses training data only and is exported.
+6. Train two identically configured seven-input ANNs: actual sentiment versus raw
+   sentiment zeroed before scaler fitting. Same seed (42), chronological order,
+   ReLU/linear output/Adam/MSE. Validation selects checkpoints; patience stops
+   training; test never selects an epoch. Both histories are exported. The chart
+   shows train/validation loss for the currently training or last trained variant.
+7. Call the original Assignment 2 `RandomForestClassifier` on training rows only
+   (200 trees, depth 6, minimum leaf 5, seed 42). Compare its directional accuracy
+   with both ANNs and a majority class chosen from TRAIN BEFORE fitting. Display
+   train/test gap and baseline alongside each result. Classifiers have N/A return
+   error: probabilities are not returns. A training-mean return baseline supplies
+   an additional RMSE/MAE/R-squared comparator. Report sentiment-minus-zero accuracy
+   and explicitly state when predictions are identical. Scores are not guarantees
+   or significance tests; overlapping forward labels are correlated.
+8. Rank by the sentiment ANN's expected return, ticker breaking ties. **No second
+   post-prediction sentiment blend.** Call Assignment 2's equal-dollar allocation
+   with a conservative reserve for Assignment 1's lot fees. Floor to whole shares,
+   retain unused caps/reserve as cash. Even negative predictions can be top picks.
+9. Call the submitted Assignment 1 planner's `solve('astar')` via a documented
+   subclass. Preserve legal transitions and lots 1/10/100, fee on every trade,
+   no negative cash/shorting, exact goal (zero tolerance), fixed cent quotes and
+   original position bounds. Search minimizes trade count and therefore flat fees.
+   Independently replay every trade and verify all totals. Node/share limits produce
+   explicit errors; they never silently return an unproven or partial plan.
+10. Optionally explain the verified plan and show the exact raw prompt.
 
-- `features.py`: all six features at date t use only observations strictly before
-  t, grouped by ticker. Price and volume are shifted one observation before
-  rolling calculations. The label is P[t+20]/P[t]-1. Twenty means observed sessions
-  per ticker, not calendar days. Missing observations are not invented.
-- `split_dates`: chronological train/validation/test. The last twenty observed
-  market dates on the earlier side of **each** boundary are purged. Additionally,
-  every training label ends before validation starts and every validation label
-  ends before test starts, including sparse stock histories. Warm-up and unknown
-  terminal labels are excluded. Minimum labeled date counts are 60/20/20.
-- `model.py`: StandardScaler is fit on training features only. Displayed means,
-  population standard deviations and actual divisors make the transform auditable.
-  Target scaling also uses only train statistics and is exported. All loss and
-  comparison metrics are converted back to original fractional return units.
-- The MLP uses fixed seed 42, Adam, no shuffle and one partial_fit call per epoch.
-  Live training/validation MSE is plotted. The checkpoint with lowest validation
-  MSE is restored. Test data never select an epoch or fit a scaler.
-- A training-mean baseline, reference random forest regressor and MLP are compared
-  on identical test rows using RMSE, MAE, R-squared and direction accuracy.
-  Lower RMSE/MAE is better. Metrics are descriptive holdout results, not evidence
-  of statistical significance or profitability. Repeated tuning against test
-  results would invalidate its role as an untouched holdout.
-- Ranking uses the final **labeled test date**, not the last raw CSV date. Its
-  execution quotes are that date's prices, used only by deterministic allocation
-  and planning; they are not input features. This is a historical plan, not a live
-  recommendation. News is restricted to the prior seven calendar days, strictly
-  before midnight UTC of the ranking date, with at most five headlines per stock.
+## Structural LLM boundary
 
-## LLM boundary: structurally constrained
+Only `llm.py` can send HTTP requests. Sentiment prompts contain eligible headlines
+(with numeric strings redacted) and ticker, never model predictions, prices, cash,
+fees or share counts. The response must contain exactly `sentiment` and `reason`;
+finite numeric score is clamped to [-1,1]. Reasons are one line, at most twelve
+words, and reject numeric/currency/date language. They are display-only. Invalid
+JSON/types/extra keys/nonfinite values fall back to neutral with visible warnings.
+The sentiment score is the only LLM-origin numerical signal.
 
-LLM off is the default and makes **zero network calls**. Sentiment is zero and
-explanation is skipped. Missing configuration, malformed responses and API errors
-produce visible neutral/skip warnings without stopping the numerical pipeline.
+The explanation is deliberately constrained: the LLM receives the validated plan
+and approved alternative sentences with placeholders. It returns **sentence IDs**,
+not free financial prose. Python validates selections, enforces trade order and
+inserts only verified plan facts. Unknown/duplicate/missing choices fail closed.
+This restricts language freedom so numerical correctness is enforced by code,
+not just a prompt. The output is a paragraph; raw system/user prompts are shown
+alongside it and exported. Explanation API failure skips text with a warning.
 
-`llm.py` is the only HTTP boundary. Use an OpenAI-compatible `/chat/completions`
-provider supporting JSON-object responses. Supply the base URL, model and key in
-the GUI, or set `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` before launch. Base URL
-defaults to `https://api.openai.com/v1`; model and key have no hard-coded defaults.
-HTTPS is required except for localhost. Keys are masked and excluded from exports.
-Calls are sequential with a timeout. Live provider authentication was not tested;
-provider behavior is covered with deterministic mock responses and failure tests.
-
-Sentiment receives only the ticker and eligible headlines with numeric strings
-redacted. It never receives prices, model outputs, portfolio data or parameters.
-Response schema is exactly `{"sentiment": 0.5, "reason": "Positive business news"}`.
-Finite numeric scores are clamped to [-1,1]; invalid types, duplicate JSON keys,
-nonfinite values, bad schema or a nonqualitative reason fall back to neutral.
-The score is the sole permitted LLM-produced numeric signal. Reasons have length
-and content restrictions and are display-only; no number is extracted from them.
-
-**The explanation intentionally does not accept free-form generated prose.**
-`explanation.py` builds alternative approved sentences with placeholders from the
-validated plan. The LLM sees the finished plan, exact facts and sentence choices,
-and returns only a JSON list of sentence IDs, one choice per required group.
-Python rejects unknown/extra/duplicate/missing choices, fixes the execution order
-and inserts all quantities, dates, prices, fees and cash from verified facts.
-Thus the model chooses wording but cannot supply a financial value. This is a
-restricted language-generation implementation of the assignment's numerical
-firewall. The GUI shows both the resulting paragraph and exact system/user prompt;
-exports include sentiment prompts too. Failed explanation responses are skipped.
-No LLM output can alter the model, ranking rule, cash, goal or trade plan.
-
-## Allocation and Assignment 1/2 replacement adapters
-
-`allocation.py` computes:
-
-```
-final_score = (1 - weight) * predicted_return + weight * 0.05 * sentiment
-```
-
-Returns are fractions; 0.05 maps maximum sentiment to a five-percentage-point
-signal. This fixed scale is an explicit heuristic, not a learned return estimate.
-Rank descending, ticker breaks ties, select top N even if all scores are negative.
-Equal-dollar caps use current equity (cash plus holdings), minus a conservative
-fee reserve of `(number of current positions + number of selected stocks) * fee`.
-Whole shares are rounded down. Unused caps and excess reserve stay as cash; tiny
-budgets may buy no shares. The final actual cash and fees come from the planner.
-
-Your original Assignment 1 and 2 source and walkthrough were not attached. The
-following **working reference adapters**, not empty stubs, are in `adapters.py`:
-
-```python
-train_forest(X_train, y_train, seed=42)  # fitted object with predict(X) -> returns
-plan_trades(current, goal, fee, prices, cash)  # validated plan dictionary
-```
-
-The forest is a regression adaptation of Assignment 2 because all three models
-must predict the same continuous return target. If your earlier forest is a
-classifier, adapt it to regression rather than treating class probability as a
-return. It must fit only the supplied training inputs.
-
-Current/goal map tickers to integer shares; prices map tickers to quotes. Fee/cash
-are decimal-compatible strings. `planner.py` documents and returns the exact plan
-schema, with orders (step, side, ticker, shares, price, gross, fee, cash_after),
-cash_initial, cash_final, fee_total, current, goal and cost_model. Decimal arithmetic
-prevents budget overspending from binary rounding. An independent validator replays
-the returned orders and checks the goal, cash, fees, quotes and cost optimality.
-
-Reference assumptions: fixed prices during execution, unlimited liquidity, no
-shorting, flat fee per ticker order, and no taxes/spread/slippage. One net order per
-changed ticker attains the lower bound on fees. Sells fund buys; larger net sale
-proceeds come first to fund small positions whose fees exceed proceeds. If no
-cash-feasible sequence exists under this model, the run reports an error. A more
-complex Assignment 1 fee model requires adapting allocation's fee reserve and the
-validator/cost model as well as replacing the planner.
-
-`portfolio.csv` is the goal-portfolio interchange file (ticker, whole shares and
-other documented columns). `trades.csv` and `plan.json` contain execution details.
-Inspect the headers before adapting to your Assignment 1's actual input format.
-
-
+Exports include features with partitions and dated sentiment, normalization,
+comparison, both loss histories, ranking, portfolio, trades, verified plan JSON,
+ablation result, sentiment coverage, prompt/response audit and explanation prompt.
+`portfolio.csv` uses ticker,shares,price,dollar_amount. Preserve exports from the
+run you actually record. Do not include credentials or .venv in the submission.

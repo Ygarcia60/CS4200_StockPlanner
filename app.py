@@ -1,7 +1,7 @@
 """python app.py opens the GUI; python app.py --demo runs the offline CLI demo."""
 import argparse
 from pathlib import Path
-from stocklab.pipeline import Settings,run,export
+
 
 
 def main():
@@ -9,6 +9,8 @@ def main():
     parser.add_argument('--demo',action='store_true');parser.add_argument('--out',default='results')
     parser.add_argument('--epochs',type=int,default=60)
     args=parser.parse_args()
+    print('Starting StockLab: loading pandas and scikit-learn…',flush=True)
+    from stocklab.pipeline import Settings,run,export
     if not args.demo:
         from stocklab.gui import launch
         launch();return

@@ -1,0 +1,8 @@
+{
+  "sentiment_minus_zero_direction_accuracy": 0.0,
+  "identical_test_predictions": true,
+  "training_majority_class": 1,
+  "test_hindsight_majority": 0.5552083333333333,
+  "patience": 10,
+  "baseline_fixed_before_training": true
+}

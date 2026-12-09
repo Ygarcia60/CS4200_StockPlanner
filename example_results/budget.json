@@ -1,6 +1,8 @@
 {
-  "equity": "11949.57750",
-  "fee_reserve": "14.00",
-  "investment_budget": "11935.57750",
-  "dollar_cap_per_pick": "2387.11550"
+  "equity": "11949.60",
+  "fee_reserve": "186.00",
+  "investment_budget": "11763.60",
+  "dollar_cap_per_pick": "2352.72",
+  "allocation_source": "Assignment 2 core.build_portfolio; conservative Assignment 1 lot-fee reserve",
+  "notes": []
 }

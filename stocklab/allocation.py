@@ -1,37 +1,35 @@
-from decimal import Decimal, ROUND_FLOOR
+"""Reuse Assignment 2 equal-dollar whole-share allocation with Assignment 1 fees."""
+from decimal import Decimal
 import numpy as np
-import pandas as pd
-from .planner import decimal,money_input
+from .adapters import assignment2
+from .planner import money_input,execution_quotes,lot_count
 
 
 def rank_candidates(candidates,predicted_returns,sentiments,weight):
-    if not 0<=weight<=1: raise ValueError('Sentiment weight must be between zero and one.')
-    f=candidates[['date','ticker','price']].copy()
-    f['predicted_return']=predicted_returns
+    f=candidates[['date','ticker','price']].copy();f['predicted_return']=predicted_returns
     f=f.merge(sentiments,on='ticker',how='left',validate='one_to_one')
-    if not np.isfinite(f[['predicted_return','sentiment']]).all().all(): raise ValueError('Nonfinite score.')
-    # Deterministic scale: sentiment [-1,1] becomes a +/-5 percentage-point
-    # return-equivalent signal. w=0 uses only NN; w=1 uses only sentiment.
-    f['final_score']=(1-weight)*f.predicted_return+weight*.05*f.sentiment
+    if not np.isfinite(f[['predicted_return','sentiment']]).all().all():raise ValueError('Nonfinite score.')
+    # Sentiment already enters the ANN as its seventh input. No post-hoc mixing.
+    f['final_score']=f.predicted_return
+    f['sentiment_weight']=weight
     return f.sort_values(['final_score','ticker'],ascending=[False,True]).reset_index(drop=True)
 
 
 def allocate(ranking,current,prices,cash,fee,top_n):
-    cash=money_input(cash); fee=money_input(fee)
-    selected=ranking.head(top_n)
-    equity=cash+sum((decimal(prices[t])*q for t,q in current.items()),Decimal(0))
-    # Conservative reserve: at most len(current)+len(selected) nonzero orders.
-    # Exact planner fees can be smaller; unused reserve stays cash.
-    reserve=fee*(len(current)+len(selected))
-    budget=max(Decimal(0),equity-reserve)
-    cap=budget/max(1,len(selected))
-    rows=[]; goal={}
-    for r in selected.itertuples():
-        price=decimal(prices[r.ticker])
-        qty=int((cap/price).to_integral_value(rounding=ROUND_FLOOR))
-        if qty:
-            goal[r.ticker]=qty
-            rows.append({'ticker':r.ticker,'shares':qty,'price':str(price),'dollar_amount':str(price*qty)})
-    portfolio=pd.DataFrame(rows,columns=['ticker','shares','price','dollar_amount'])
-    return goal,portfolio,{'equity':str(equity),'fee_reserve':str(reserve),'investment_budget':str(budget),
-                         'dollar_cap_per_pick':str(cap)}
+    cash=money_input(cash);fee=money_input(fee);prices=execution_quotes(prices)
+    equity=cash+sum((prices[t]*q for t,q in current.items()),Decimal(0))
+    ranked=ranking.copy();ranked['price']=ranked.ticker.map(prices).astype(float)
+    # Reserve enough for a monotonic liquidation and repurchase using 1/10/100.
+    # This is conservative. Actual fees and leftover cash come from A*.
+    provisional,_=assignment2.build_portfolio(ranked,top_n,str(equity))
+    # Smaller quantities can require MORE lots (100 needs 1; 99 needs 18).
+    # For any q <= maximum, q//100 + 18 bounds its decimal lot count.
+    max_buys=sum(int(q)//100+18 for q in provisional.shares)
+    max_sells=sum(lot_count(q) for q in current.values())
+    reserve=fee*(max_sells+max_buys);budget=max(Decimal(0),equity-reserve)
+    portfolio,details=assignment2.build_portfolio(ranked,top_n,str(budget))
+    goal={r.ticker:int(r.shares) for r in portfolio.itertuples()}
+    return goal,portfolio,{'equity':str(equity),'fee_reserve':str(reserve),
+      'investment_budget':str(budget),'dollar_cap_per_pick':details['cap_per_pick'],
+      'allocation_source':'Assignment 2 core.build_portfolio; conservative Assignment 1 lot-fee reserve',
+      'notes':details['notes']}

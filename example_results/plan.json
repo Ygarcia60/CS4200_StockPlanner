@@ -2,69 +2,343 @@
   "orders": [
     {
       "step": 1,
-      "side": "BUY",
+      "side": "SELL",
       "ticker": "DEMO01",
-      "shares": 60,
-      "price": "29.73079",
-      "gross": "1783.84740",
+      "shares": 1,
+      "price": "29.73",
+      "gross": "29.73",
       "fee": "2.00",
-      "cash_after": "8214.15260"
+      "cash_after": "10027.73"
     },
     {
       "step": 2,
       "side": "BUY",
-      "ticker": "DEMO02",
-      "shares": 48,
-      "price": "49.188176",
-      "gross": "2361.032448",
+      "ticker": "DEMO01",
+      "shares": 10,
+      "price": "29.73",
+      "gross": "297.30",
       "fee": "2.00",
-      "cash_after": "5851.120152"
+      "cash_after": "9728.43"
     },
     {
       "step": 3,
       "side": "BUY",
-      "ticker": "DEMO03",
-      "shares": 29,
-      "price": "81.869768",
-      "gross": "2374.223272",
+      "ticker": "DEMO01",
+      "shares": 10,
+      "price": "29.73",
+      "gross": "297.30",
       "fee": "2.00",
-      "cash_after": "3474.896880"
+      "cash_after": "9429.13"
     },
     {
       "step": 4,
       "side": "BUY",
-      "ticker": "DEMO04",
-      "shares": 40,
-      "price": "58.779546",
-      "gross": "2351.181840",
+      "ticker": "DEMO01",
+      "shares": 10,
+      "price": "29.73",
+      "gross": "297.30",
       "fee": "2.00",
-      "cash_after": "1121.715040"
+      "cash_after": "9129.83"
     },
     {
       "step": 5,
       "side": "BUY",
-      "ticker": "DEMO08",
-      "shares": 7,
-      "price": "135.49617",
-      "gross": "948.47319",
+      "ticker": "DEMO01",
+      "shares": 10,
+      "price": "29.73",
+      "gross": "297.30",
       "fee": "2.00",
-      "cash_after": "171.241850"
+      "cash_after": "8830.53"
+    },
+    {
+      "step": 6,
+      "side": "BUY",
+      "ticker": "DEMO01",
+      "shares": 10,
+      "price": "29.73",
+      "gross": "297.30",
+      "fee": "2.00",
+      "cash_after": "8531.23"
+    },
+    {
+      "step": 7,
+      "side": "BUY",
+      "ticker": "DEMO01",
+      "shares": 10,
+      "price": "29.73",
+      "gross": "297.30",
+      "fee": "2.00",
+      "cash_after": "8231.93"
+    },
+    {
+      "step": 8,
+      "side": "BUY",
+      "ticker": "DEMO02",
+      "shares": 10,
+      "price": "49.19",
+      "gross": "491.90",
+      "fee": "2.00",
+      "cash_after": "7738.03"
+    },
+    {
+      "step": 9,
+      "side": "SELL",
+      "ticker": "DEMO02",
+      "shares": 1,
+      "price": "49.19",
+      "gross": "49.19",
+      "fee": "2.00",
+      "cash_after": "7785.22"
+    },
+    {
+      "step": 10,
+      "side": "SELL",
+      "ticker": "DEMO02",
+      "shares": 1,
+      "price": "49.19",
+      "gross": "49.19",
+      "fee": "2.00",
+      "cash_after": "7832.41"
+    },
+    {
+      "step": 11,
+      "side": "SELL",
+      "ticker": "DEMO02",
+      "shares": 1,
+      "price": "49.19",
+      "gross": "49.19",
+      "fee": "2.00",
+      "cash_after": "7879.60"
+    },
+    {
+      "step": 12,
+      "side": "BUY",
+      "ticker": "DEMO02",
+      "shares": 10,
+      "price": "49.19",
+      "gross": "491.90",
+      "fee": "2.00",
+      "cash_after": "7385.70"
+    },
+    {
+      "step": 13,
+      "side": "BUY",
+      "ticker": "DEMO02",
+      "shares": 10,
+      "price": "49.19",
+      "gross": "491.90",
+      "fee": "2.00",
+      "cash_after": "6891.80"
+    },
+    {
+      "step": 14,
+      "side": "BUY",
+      "ticker": "DEMO02",
+      "shares": 10,
+      "price": "49.19",
+      "gross": "491.90",
+      "fee": "2.00",
+      "cash_after": "6397.90"
+    },
+    {
+      "step": 15,
+      "side": "BUY",
+      "ticker": "DEMO02",
+      "shares": 10,
+      "price": "49.19",
+      "gross": "491.90",
+      "fee": "2.00",
+      "cash_after": "5904.00"
+    },
+    {
+      "step": 16,
+      "side": "BUY",
+      "ticker": "DEMO03",
+      "shares": 10,
+      "price": "81.87",
+      "gross": "818.70",
+      "fee": "2.00",
+      "cash_after": "5083.30"
+    },
+    {
+      "step": 17,
+      "side": "SELL",
+      "ticker": "DEMO03",
+      "shares": 1,
+      "price": "81.87",
+      "gross": "81.87",
+      "fee": "2.00",
+      "cash_after": "5163.17"
+    },
+    {
+      "step": 18,
+      "side": "SELL",
+      "ticker": "DEMO03",
+      "shares": 1,
+      "price": "81.87",
+      "gross": "81.87",
+      "fee": "2.00",
+      "cash_after": "5243.04"
+    },
+    {
+      "step": 19,
+      "side": "BUY",
+      "ticker": "DEMO03",
+      "shares": 10,
+      "price": "81.87",
+      "gross": "818.70",
+      "fee": "2.00",
+      "cash_after": "4422.34"
+    },
+    {
+      "step": 20,
+      "side": "BUY",
+      "ticker": "DEMO03",
+      "shares": 10,
+      "price": "81.87",
+      "gross": "818.70",
+      "fee": "2.00",
+      "cash_after": "3601.64"
+    },
+    {
+      "step": 21,
+      "side": "BUY",
+      "ticker": "DEMO04",
+      "shares": 10,
+      "price": "58.78",
+      "gross": "587.80",
+      "fee": "2.00",
+      "cash_after": "3011.84"
+    },
+    {
+      "step": 22,
+      "side": "BUY",
+      "ticker": "DEMO04",
+      "shares": 10,
+      "price": "58.78",
+      "gross": "587.80",
+      "fee": "2.00",
+      "cash_after": "2422.04"
+    },
+    {
+      "step": 23,
+      "side": "BUY",
+      "ticker": "DEMO04",
+      "shares": 10,
+      "price": "58.78",
+      "gross": "587.80",
+      "fee": "2.00",
+      "cash_after": "1832.24"
+    },
+    {
+      "step": 24,
+      "side": "BUY",
+      "ticker": "DEMO04",
+      "shares": 10,
+      "price": "58.78",
+      "gross": "587.80",
+      "fee": "2.00",
+      "cash_after": "1242.44"
+    },
+    {
+      "step": 25,
+      "side": "BUY",
+      "ticker": "DEMO05",
+      "shares": 10,
+      "price": "54.18",
+      "gross": "541.80",
+      "fee": "2.00",
+      "cash_after": "698.64"
+    },
+    {
+      "step": 26,
+      "side": "BUY",
+      "ticker": "DEMO05",
+      "shares": 10,
+      "price": "54.18",
+      "gross": "541.80",
+      "fee": "2.00",
+      "cash_after": "154.84"
+    },
+    {
+      "step": 27,
+      "side": "BUY",
+      "ticker": "DEMO05",
+      "shares": 1,
+      "price": "54.18",
+      "gross": "54.18",
+      "fee": "2.00",
+      "cash_after": "98.66"
+    },
+    {
+      "step": 28,
+      "side": "BUY",
+      "ticker": "DEMO05",
+      "shares": 1,
+      "price": "54.18",
+      "gross": "54.18",
+      "fee": "2.00",
+      "cash_after": "42.48"
+    },
+    {
+      "step": 29,
+      "side": "SELL",
+      "ticker": "DEMO08",
+      "shares": 10,
+      "price": "135.50",
+      "gross": "1355.00",
+      "fee": "2.00",
+      "cash_after": "1395.48"
+    },
+    {
+      "step": 30,
+      "side": "BUY",
+      "ticker": "DEMO05",
+      "shares": 10,
+      "price": "54.18",
+      "gross": "541.80",
+      "fee": "2.00",
+      "cash_after": "851.68"
+    },
+    {
+      "step": 31,
+      "side": "BUY",
+      "ticker": "DEMO05",
+      "shares": 10,
+      "price": "54.18",
+      "gross": "541.80",
+      "fee": "2.00",
+      "cash_after": "307.88"
+    },
+    {
+      "step": 32,
+      "side": "BUY",
+      "ticker": "DEMO05",
+      "shares": 1,
+      "price": "54.18",
+      "gross": "54.18",
+      "fee": "2.00",
+      "cash_after": "251.70"
     }
   ],
-  "fee_total": "10.00",
-  "cash_initial": "10000",
-  "cash_final": "171.241850",
-  "goal": {
-    "DEMO02": 48,
-    "DEMO01": 80,
-    "DEMO03": 29,
-    "DEMO08": 17,
-    "DEMO04": 40
-  },
+  "fee_total": "64.00",
+  "cash_initial": "10000.00",
+  "cash_final": "251.70",
   "current": {
     "DEMO01": 20,
     "DEMO08": 10
   },
-  "cost_model": "flat fee per nonzero ticker order; fixed quotes; sells first",
+  "goal": {
+    "DEMO03": 28,
+    "DEMO02": 47,
+    "DEMO01": 79,
+    "DEMO04": 40,
+    "DEMO05": 43
+  },
+  "cost_model": "Assignment 1 A*: lots 1/10/100; flat fee EACH trade; fixed cent quotes; exact goals",
+  "algorithm": "A*",
+  "nodes_expanded": 33,
+  "runtime_seconds": 0.001114351999945029,
+  "optimality": "consistent relaxed-lot heuristic; A* goal popped",
   "asof_date": "2023-12-01"
 }

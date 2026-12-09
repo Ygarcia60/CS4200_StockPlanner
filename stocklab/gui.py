@@ -32,7 +32,7 @@ class Grid(ttk.Frame):
             self.tree.heading(c,text=c.replace('_',' ').title())
             self.tree.column(c,width=340 if c in ('reason','model') else 145,minwidth=80,stretch=False)
         for i,row in enumerate(f.itertuples(index=False,name=None)):
-            values=[f'{v:.6f}' if isinstance(v,float) else str(v) for v in row]
+            values=['N/A' if isinstance(v,float) and pd.isna(v) else f'{v:.6f}' if isinstance(v,float) else str(v) for v in row]
             self.tree.insert('','end',values=values,tags=('odd',) if i%2 else ())
 
 
@@ -81,7 +81,8 @@ class App:
                 if w==canvas:
                     canvas.yview_scroll(-3 if getattr(e,'delta',0)>0 or getattr(e,'num',0)==4 else 3,'units');return 'break'
                 w=getattr(w,'master',None)
-        for event in ('<MouseWheel>','<Button-4>','<Button-5>'):root.bind_all(event,scroll,add='+')
+        events=('<Button-4>','<Button-5>') if root.tk.call('tk','windowingsystem')=='x11' else ('<MouseWheel>',)
+        for event in events:root.bind_all(event,scroll,add='+')
         self.file_labels={}
         for key,title in [('prices','Load price history'),('news','Load dated headlines'),('holdings','Load holdings (optional)')]:
             btn=ttk.Button(form,text=title,command=lambda k=key:self.choose(k));btn.pack(fill='x',pady=(4,0));self.controls.append(btn)
@@ -90,8 +91,8 @@ class App:
         btn=ttk.Button(form,text='Use bundled offline demo',command=self.demo);btn.pack(fill='x',pady=(0,14));self.controls.append(btn)
         self.vars={}
         for key,title,default in [('validation_start','Validation starts','2022-01-03'),('test_start','Test starts','2023-01-02'),
-          ('hidden','Hidden layers (comma separated)','32,16'),('learning_rate','Learning rate','0.001'),('epochs','Epochs','60'),
-          ('sentiment_weight','Sentiment weight (0 to 1)','0.2'),('top_n','Stocks to pick','5'),('cash','Available cash ($)','10000'),('fee','Flat fee per order ($)','2.00')]:
+          ('hidden','Hidden layers (comma separated)','32,16'),('learning_rate','Learning rate','0.001'),('epochs','Max epochs per ANN','60'),('patience','Early-stop patience','10'),('max_llm_calls','Max sentiment API calls','500'),
+          ('sentiment_weight','Sentiment input weight (0 to 1)','1.0'),('top_n','Stocks to pick','5'),('cash','Available cash ($)','10000'),('fee','Flat fee per order ($)','2.00')]:
             ttk.Label(form,text=title).pack(anchor='w',pady=(8,3))
             var=tk.StringVar(value=default);entry=ttk.Entry(form,textvariable=var);entry.pack(fill='x')
             self.vars[key]=var;self.controls.append(entry);var.trace_add('write',self.changed)
@@ -102,7 +103,7 @@ class App:
             ttk.Label(form,text=title).pack(anchor='w',pady=(8,3));var=tk.StringVar(value=value)
             entry=ttk.Entry(form,textvariable=var,show='*' if key=='api_key' else '');entry.pack(fill='x')
             self.provider_vars[key]=var;self.controls.append(entry)
-        ttk.Label(form,text='Keys are never saved in exports.\nLLM off makes no network calls.',wraplength=245).pack(anchor='w',pady=12)
+        ttk.Label(form,text='Keys are never saved in exports.\nHistorical sentiment uses API calls up to the limit; cached prompts are reused.\nLLM off makes no network calls.',wraplength=245).pack(anchor='w',pady=12)
         main=ttk.Frame(body);main.pack(side='left',fill='both',expand=True,padx=(16,0))
         self.tabs=ttk.Notebook(main);self.tabs.pack(fill='both',expand=True)
         data=self.tab('1. Data & splits')
@@ -117,18 +118,18 @@ class App:
         self.chart=tk.Canvas(training,height=200,bg='white',highlightthickness=0);self.chart.pack(fill='both',expand=True)
         self.chart.bind('<Configure>',lambda e:self.draw())
         comparison=self.tab('3. Compare')
-        self.interpretation=tk.StringVar(value='All three models predict continuous returns; lower RMSE and MAE are better.')
+        self.interpretation=tk.StringVar(value='Direction accuracy compares all models. Return errors apply only to regressors (forest is your original classifier).')
         ttk.Label(comparison,textvariable=self.interpretation,wraplength=900,padding=10).pack(fill='x')
         self.compare=Grid(comparison);self.compare.pack(fill='both',expand=True)
         signals=self.tab('4. Signals')
-        ttk.Label(signals,text='Final score = (1-w) × predicted return + w × 0.05 × sentiment. Returns are fractions, not percentages.',wraplength=900).pack(anchor='w',pady=(0,12))
+        ttk.Label(signals,text='Rank by ANN expected return. Sentiment is input #7, standardized on training rows then multiplied by the selected weight.',wraplength=900).pack(anchor='w',pady=(0,12))
         self.ranking=Grid(signals);self.ranking.pack(fill='both',expand=True)
         portfolio=self.tab('5. Portfolio')
         self.budget=tk.StringVar(value='Equal-dollar allocation with a conservative fee reserve; whole shares only.')
         ttk.Label(portfolio,textvariable=self.budget,wraplength=900,padding=10).pack(fill='x')
         self.portfolio=Grid(portfolio);self.portfolio.pack(fill='both',expand=True)
         trades=self.tab('6. Trades')
-        self.plan_info=tk.StringVar(value='The reference planner minimizes flat per-order fees, selling excess holdings first.')
+        self.plan_info=tk.StringVar(value='Your Assignment 1 A* planner: lots 1/10/100, a fee for each trade, and nonnegative cash at every step.')
         ttk.Label(trades,textvariable=self.plan_info,wraplength=900,padding=10).pack(fill='x')
         self.trades=Grid(trades);self.trades.pack(fill='both',expand=True)
         explanation=self.tab('7. Explanation')
@@ -173,7 +174,7 @@ class App:
         v={k:x.get().strip() for k,x in self.vars.items()}
         try:
             s=Settings(validation_start=v['validation_start'],test_start=v['test_start'],
-              hidden=tuple(int(x.strip()) for x in v['hidden'].split(',')),learning_rate=float(v['learning_rate']),epochs=int(v['epochs']),
+              hidden=tuple(int(x.strip()) for x in v['hidden'].split(',')),learning_rate=float(v['learning_rate']),epochs=int(v['epochs']),patience=int(v['patience']),max_llm_calls=int(v['max_llm_calls']),
               sentiment_weight=float(v['sentiment_weight']),top_n=int(v['top_n']),cash=v['cash'],fee=v['fee'],llm_enabled=self.enabled.get())
             s.validate();return s
         except Exception as exc:raise ValueError('Check settings: '+str(exc)) from exc
@@ -185,6 +186,8 @@ class App:
         except Exception as exc:self.status.set(str(exc));return
         provider=JSONProvider(LLMSettings(**{k:v.get() for k,v in self.provider_vars.items()})) if settings.llm_enabled else None
         self.losses=[];self.sentiment_rows=[];self.result=None;self.dirty=False
+        self.draw()
+        self.status.set('Starting pipeline…')
         for grid in [self.splits,self.scaler,self.compare,self.ranking,self.portfolio,self.trades]:grid.show(pd.DataFrame())
         self.set_text(self.explanation,'Waiting for a finished, validated plan.');self.set_text(self.prompt,'')
         self.tabs.select(1)
@@ -204,14 +207,14 @@ class App:
     def poll(self):
         if self.closed:return
         try:
-            while True:
+            for _ in range(40):
                 kind,value=self.queue.get_nowait()
                 if kind=='status':self.status.set(value)
                 elif kind=='inputs':self.set_text(self.input_text,json.dumps(value,indent=2))
                 elif kind=='splits':self.splits.show(value)
                 elif kind=='normalization':self.scaler.show(value)
                 elif kind=='loss':
-                    self.losses.append(value);self.loss_note.set(f'Epoch {value["epoch"]}: train MSE {value["train_mse"]:.7f} | validation MSE {value["validation_mse"]:.7f}');self.draw()
+                    self.losses.append(value);self.loss_note.set(f'{value.get("model","ANN")}: Epoch {value["epoch"]}: train MSE {value["train_mse"]:.7f} | validation MSE {value["validation_mse"]:.7f}');self.draw()
                 elif kind=='comparison':self.compare.show(value)
                 elif kind=='sentiment':self.sentiment_rows.append(value);self.ranking.show(self.sentiment_rows)
                 elif kind=='ranking':self.ranking.show(value)
@@ -227,9 +230,9 @@ class App:
                     self.result=value;self.finish();self.interpretation.set(value['interpretation'])
                     self.budget.set(json.dumps(value['budget'])+' | Actual fees $'+value['plan']['fee_total']+' | Cash left $'+value['plan']['cash_final'])
                     self.loss_note.set(self.loss_note.get()+f' | Restored best validation epoch {value["best_epoch"]}. Target scaling: {value["target_normalization"]}')
-                    warnings='\n'.join(value['warnings'])
+                    warnings='\n'.join(value['warnings'])+'\nSentiment coverage: '+json.dumps(value['sentiment_coverage'])
                     self.set_text(self.input_text,json.dumps(value['input_info'],indent=2)+'\n\nWarnings:\n'+(warnings or 'None'))
-                    self.status.set('Complete. '+value['interpretation']+(' Warnings are shown in Data & splits.' if warnings else ''));self.tabs.select(2)
+                    self.status.set('Complete. '+value['interpretation']+(' Warnings are shown in Data & splits.' if value['warnings'] else ''));self.tabs.select(2)
                 elif kind=='exported':self.finish();self.status.set('Export completed: '+value)
                 elif kind=='error':self.finish();self.status.set('Could not complete: '+value)
         except queue.Empty:pass
@@ -238,13 +241,15 @@ class App:
         c=self.chart;c.delete('all')
         if not self.losses:return
         w=max(300,c.winfo_width());h=max(160,c.winfo_height());left=75;top=25;bottom=h-35
-        maximum=max(max(r['train_mse'],r['validation_mse']) for r in self.losses) or 1
+        active=self.losses[-1].get('model')
+        visible=[r for r in self.losses if r.get('model')==active]
+        maximum=max(max(r['train_mse'],r['validation_mse']) for r in visible) or 1
         c.create_line(left,top,left,bottom,w-20,bottom,fill='#8a99af')
         c.create_text(8,top,anchor='w',text=f'{maximum:.5f}',fill=INK);c.create_text(38,bottom,text='0',fill=INK)
         c.create_text(w/2,h-12,text='Epoch (MSE on original fractional returns)',fill=INK)
         for key,color,title in [('train_mse',BLUE,'Train'),('validation_mse','#dc7d1a','Validation')]:
             points=[]
-            for i,r in enumerate(self.losses):points.extend([left+(w-left-24)*i/max(1,len(self.losses)-1),bottom-(bottom-top)*r[key]/maximum])
+            for i,r in enumerate(visible):points.extend([left+(w-left-24)*i/max(1,len(visible)-1),bottom-(bottom-top)*r[key]/maximum])
             if len(points)>2:c.create_line(*points,fill=color,width=2)
             else:c.create_oval(points[0]-2,points[1]-2,points[0]+2,points[1]+2,fill=color)
             c.create_text(w-100,12 if key=='train_mse' else 28,text=title,fill=color)

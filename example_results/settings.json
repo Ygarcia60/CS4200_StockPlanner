@@ -6,8 +6,10 @@
     16
   ],
   "learning_rate": 0.001,
-  "epochs": 60,
-  "sentiment_weight": 0.2,
+  "epochs": 30,
+  "sentiment_weight": 1.0,
+  "patience": 10,
+  "max_llm_calls": 500,
   "top_n": 5,
   "cash": "10000",
   "fee": "2.00",

@@ -1,2 +1,2 @@
-Lowest test RMSE: Assignment 2 forest (regression adapter). This is an observed holdout comparison, not proof of profitability.
-Best validation epoch: 1
+Best test direction accuracy: Assignment 2 random forest. Holdout improvement; overlapping labels do not establish significance. Sentiment minus zeroed: +0.00%. Predictions are identical: sentiment changed nothing.
+Best validation epoch: {'ANN sentiment zeroed': 2, 'ANN + LLM sentiment': 2}

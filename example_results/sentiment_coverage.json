@@ -1,0 +1,10 @@
+{
+  "api_calls": 0,
+  "unique_scored_prompts": 0,
+  "rows": 9544,
+  "statuses": {
+    "off": 9544
+  },
+  "call_limit": 500,
+  "provider_circuit_open": false
+}

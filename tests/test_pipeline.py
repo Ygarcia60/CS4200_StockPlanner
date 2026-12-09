@@ -13,7 +13,11 @@ from stocklab.pipeline import Settings,run,export
 from stocklab.model import train_models
 from stocklab.sentiment import validate_sentiment,recent_headlines,score_sentiment
 from stocklab.explanation import explanation_prompt,render_response,explain_plan
-from stocklab.planner import reference_plan,validate_plan
+from stocklab.planner import plan_with_assignment1 as reference_plan,validate_plan,IntegratedPlanner,StockSpec,GoalSpec
+from previous_assignments.trade_planner import TradePlanner
+from stocklab.sentiment import historical_sentiment
+from stocklab.model import INPUTS
+from unittest.mock import patch
 from stocklab.allocation import allocate,rank_candidates
 from stocklab.llm import strict_json
 
@@ -35,6 +39,7 @@ class Tests(unittest.TestCase):
     def setUpClass(cls):
         cls.prices,_=load_prices(BASE/'demo_prices.csv');cls.news=load_news(BASE/'demo_news.csv')
         cls.features=build_features(cls.prices)
+        cls.features['sentiment']=0.
         cls.train,cls.val,cls.test,cls.audit=split_dates(cls.features,'2022-01-03','2023-01-02')
 
     def test_future_price_and_volume_invariance(self):
@@ -62,14 +67,15 @@ class Tests(unittest.TestCase):
 
     def test_test_prices_cannot_change_train_validation(self):
         changed=self.prices.copy();changed.loc[changed.date>='2023-01-02','price']*=5
-        tr,va,_,_=split_dates(build_features(changed),'2022-01-03','2023-01-02')
+        tr,va,_,_=split_dates(build_features(changed).assign(sentiment=0.),'2022-01-03','2023-01-02')
         assert_frame_equal(self.train,tr);assert_frame_equal(self.val,va)
 
     def test_scaler_and_checkpoint_train_only(self):
         m=train_models(self.train,self.val,self.test,hidden=(8,),epochs=3)
-        np.testing.assert_allclose(m['scaler'].mean_,self.train[FEATURES].mean())
-        np.testing.assert_allclose(np.sqrt(m['scaler'].var_),self.train[FEATURES].std(ddof=0))
-        self.assertEqual(m['best_epoch'],int(m['losses'].loc[m['losses'].validation_mse.idxmin(),'epoch']))
+        np.testing.assert_allclose(m['scaler'].mean_,self.train[INPUTS].mean())
+        np.testing.assert_allclose(np.sqrt(m['scaler'].var_),self.train[INPUTS].std(ddof=0))
+        for name,group in m['losses'].groupby('model'):
+            self.assertEqual(m['best_epoch'][name],int(group.loc[group.validation_mse.idxmin(),'epoch']))
         self.assertAlmostEqual(m['target_mean'],self.train.forward_return.mean())
         mutated=self.test.copy();mutated[FEATURES]*=3;mutated['forward_return']+=.8
         n=train_models(self.train,self.val,mutated,hidden=(8,),epochs=3)
@@ -110,7 +116,7 @@ class Tests(unittest.TestCase):
         _,prompt,facts,options,groups=explanation_prompt(plan)
         ids=[sorted(g)[0] for g in groups]
         text=render_response(json.dumps({'sentences':ids}),facts,options,groups)
-        self.assertIn('$1',text);self.assertIn('$79',text)
+        self.assertIn('$2.00',text);self.assertIn('$78.00',text)
         for raw in [json.dumps({'sentences':ids+['Invent $900.']}),json.dumps({'sentences':['The fee is zero.']}),
                     json.dumps({'sentences':ids,'cash':12345})]:
             with self.assertRaises(ValueError):render_response(raw,facts,options,groups)
@@ -135,9 +141,9 @@ class Tests(unittest.TestCase):
         current={'A':3,'B':2};goal={'A':1,'C':2};prices={'A':'10','B':'20','C':'15'}
         p=reference_plan(current,goal,'2',prices,'0')
         validate_plan(p,current,goal,'2',prices,'0')
-        self.assertEqual(Decimal(p['fee_total']),Decimal('6'))
-        self.assertEqual(Decimal(p['cash_final']),Decimal('24'))
-        self.assertEqual([o['side'] for o in p['orders']],['SELL','SELL','BUY'])
+        self.assertEqual(Decimal(p['fee_total']),Decimal('12'))
+        self.assertEqual(Decimal(p['cash_final']),Decimal('18'))
+        self.assertTrue(all(o['shares'] in (1,10,100) for o in p['orders']))
         p['orders'][0]['gross']='999'
         with self.assertRaises(ValueError):validate_plan(p,current,goal,'2',prices,'0')
 
@@ -155,7 +161,78 @@ class Tests(unittest.TestCase):
         self.assertEqual(goal,{})
         self.assertTrue(portfolio.empty)
         p=reference_plan({},goal,'2',{},'1')
-        self.assertEqual(p['fee_total'],'0')
+        self.assertEqual(p['fee_total'],'0.00')
+
+    def test_historical_sentiment_cutoffs_cache_and_future_mutation(self):
+        dates=pd.to_datetime(['2023-01-03','2023-01-04','2023-01-05'])
+        frame=pd.DataFrame({'date':dates,'ticker':['X']*3})
+        news=pd.DataFrame({'published_at':pd.to_datetime(['2023-01-02','2023-01-05'],utc=True),
+          'ticker':['X','X'],'headline':['Demand improves','Future news']})
+        provider=FakeProvider()
+        scored,_,audit,coverage=historical_sentiment(frame,news,True,provider)
+        self.assertEqual(len(provider.calls),1)
+        self.assertTrue((scored.sentiment==.6).all())
+        self.assertNotIn('Future news',audit[0]['prompt'])
+        news.loc[1,'headline']='Completely different future text'
+        after,_,_,_=historical_sentiment(frame,news,True,FakeProvider())
+        assert_frame_equal(scored,after)
+
+    def test_historical_limit_and_circuit_breaker(self):
+        frame=pd.DataFrame({'date':pd.to_datetime(['2023-01-03','2023-01-10']),'ticker':['X','X']})
+        news=pd.DataFrame({'published_at':pd.to_datetime(['2023-01-02','2023-01-09'],utc=True),
+          'ticker':['X','X'],'headline':['Demand improves','Business weakens']})
+        scored,w,_,coverage=historical_sentiment(frame,news,True,FakeProvider(),max_calls=1)
+        self.assertEqual(scored.sentiment_status.iloc[1],'call_limit');self.assertTrue(w)
+        provider=FakeProvider(fail=True)
+        scored,w,_,coverage=historical_sentiment(frame,news,True,provider)
+        self.assertEqual(len(provider.calls),1);self.assertTrue(coverage['provider_circuit_open'])
+
+    def test_sentiment_is_train_scaled_seventh_feature(self):
+        tr=self.train.copy();va=self.val.copy();te=self.test.copy()
+        for f in (tr,va,te):f['sentiment']=np.where(np.arange(len(f))%2,.7,-.2)
+        m=train_models(tr,va,te,hidden=(8,),epochs=2)
+        self.assertEqual(m['network'].n_features_in_,7)
+        self.assertAlmostEqual(m['scaler'].mean_[-1],tr.sentiment.mean())
+        self.assertEqual(m['scalers']['ANN sentiment zeroed'].mean_[-1],0)
+        self.assertEqual(type(m['forest']).__name__,'RandomForestClassifier')
+        te.sentiment=100.
+        n=train_models(tr,va,te,hidden=(8,),epochs=2)
+        for a,b in zip(m['network'].coefs_,n['network'].coefs_):np.testing.assert_array_equal(a,b)
+
+    def test_early_stopping_really_stops(self):
+        class FlatNetwork:
+            def __init__(self,**kwargs):pass
+            def partial_fit(self,x,y):return self
+            def predict(self,x):return np.zeros(len(x))
+        with patch('stocklab.model.MLPRegressor',FlatNetwork):
+            m=train_models(self.train,self.val,self.test,epochs=50,patience=3)
+        self.assertEqual(m['losses'].groupby('model').size().tolist(),[4,4])
+        self.assertTrue(all(e==1 for e in m['best_epoch'].values()))
+
+    def test_planner_matches_original_bfs_and_calls_original_solve(self):
+        rng=np.random.default_rng(42)
+        for _ in range(8):
+            current={'A':int(rng.integers(0,15)),'B':int(rng.integers(0,8))}
+            goal={'A':int(rng.integers(0,15)),'B':int(rng.integers(0,8))}
+            args=(current,10000,{'A':StockSpec('A',100),'B':StockSpec('B',200)},
+                  {t:GoalSpec(q) for t,q in goal.items()},100)
+            old=TradePlanner(*args,node_limit=100000).solve('bfs')
+            new=IntegratedPlanner(*args,node_limit=100000).solve('astar')
+            self.assertTrue(old.success and new.success)
+            self.assertEqual(old.total_trades,new.total_trades)
+            self.assertEqual(old.final_cash_cents,new.final_cash_cents)
+        self.assertIs(IntegratedPlanner.solve,TradePlanner.solve)
+
+    def test_forest_and_allocation_call_original_functions(self):
+        from stocklab.adapters import assignment2,train_forest
+        with patch.object(assignment2,'train_forest',wraps=assignment2.train_forest) as fit:
+            forest=train_forest(self.train,trees=3)
+            self.assertEqual(fit.call_count,1)
+            self.assertEqual(forest.n_estimators,3)
+        ranking=pd.DataFrame({'ticker':['A'],'price':[10.]})
+        with patch.object(assignment2,'build_portfolio',wraps=assignment2.build_portfolio) as allocate_original:
+            allocate(ranking,{}, {'A':'10'},'1000','2',1)
+            self.assertEqual(allocate_original.call_count,2)
 
     def test_bad_splits_and_settings(self):
         with self.assertRaises(ValueError):split_dates(self.features,'2023-01-02','2022-01-03')

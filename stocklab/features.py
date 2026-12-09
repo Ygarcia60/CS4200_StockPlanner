@@ -7,25 +7,12 @@ HORIZON=20
 
 
 def build_features(history):
-    parts=[]
-    for _, stock in history.groupby('ticker', sort=True):
-        g=stock.sort_values('date').copy()
-        p,v=g.price,g.volume
-        past=p.shift(1)
-        ma20=past.rolling(20).mean(); ma50=past.rolling(50).mean()
-        g['feature_asof']=g.date.shift(1)
-        g['return_5']=past/p.shift(6)-1
-        g['return_20']=past/p.shift(21)-1
-        g['price_ma50']=past/ma50
-        g['ma20_ma50']=ma20/ma50
-        g['volume_ratio20']=v.shift(1)/v.shift(1).rolling(20).mean()
-        g['volatility20']=p.pct_change(fill_method=None).shift(1).rolling(20).std()
-        g['label_end']=g.date.shift(-HORIZON)
-        g['forward_return']=p.shift(-HORIZON)/p-1
-        parts.append(g)
-    if not parts: raise ValueError('No stock data.')
-    f=pd.concat(parts).sort_values(['date','ticker']).reset_index(drop=True)
-    f[FEATURES+['forward_return']]=f[FEATURES+['forward_return']].replace([np.inf,-np.inf],np.nan)
+    # Reuse the actual Assignment 2 feature builder unchanged; add continuous
+    # labels for the ANN while preserving its classification labels for audit.
+    from .adapters import assignment2
+    f=assignment2.build_features(history)
+    future=f.groupby('ticker',sort=False).price.shift(-HORIZON)
+    f['forward_return']=(future/f.price-1).replace([np.inf,-np.inf],np.nan)
     return f
 
 

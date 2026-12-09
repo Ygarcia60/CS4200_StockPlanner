@@ -24,27 +24,9 @@ def canonical(frame, aliases):
 
 
 def load_prices(path):
-    f = canonical(read_csv(path), {'date':['date','datetime','timestamp'],
-        'ticker':['ticker','symbol','stock'], 'price':['price','close','adjclose'], 'volume':['volume','vol']})
-    if f.empty:
-        raise ValueError('Price history is empty.')
-    f['date'] = pd.to_datetime(f.date, errors='coerce', format='mixed', utc=True).dt.tz_convert(None).dt.normalize()
-    f['ticker'] = f.ticker.astype('string').str.strip().str.upper()
-    if f.date.isna().any() or f.ticker.isna().any() or f.ticker.eq('').any():
-        raise ValueError('Missing or invalid date/ticker in prices.')
-    warnings = []
-    for col in ['price','volume']:
-        f[col] = pd.to_numeric(f[col].astype(str).str.replace(',', '', regex=False), errors='coerce')
-        bad = ~np.isfinite(f[col]) | (f[col] <= 0 if col == 'price' else f[col] < 0)
-        if bad.any():
-            warnings.append(f'{int(bad.sum())} invalid {col} cells kept as missing; no imputation.')
-            f.loc[bad,col] = np.nan
-    n = len(f)
-    f = f.drop_duplicates()
-    if n != len(f): warnings.append(f'{n-len(f)} identical duplicates removed.')
-    if f.duplicated(['date','ticker']).any():
-        raise ValueError('Conflicting duplicate ticker/date prices.')
-    return f.sort_values(['date','ticker']).reset_index(drop=True), warnings
+    # Reuse the submitted Assignment 2 loader, including wide-format support.
+    from .adapters import assignment2
+    return assignment2.load_history(path)
 
 
 def load_news(path):
@@ -71,4 +53,6 @@ def load_holdings(path):
 
 def info(frame, date_col):
     return {'rows':len(frame), 'tickers':int(frame.ticker.nunique()),
+            'ticker_list':sorted(frame.ticker.unique().tolist()),
+            'rows_per_ticker':{str(k):int(v) for k,v in frame.groupby('ticker').size().items()},
             'first_date':str(frame[date_col].min()), 'last_date':str(frame[date_col].max())}
