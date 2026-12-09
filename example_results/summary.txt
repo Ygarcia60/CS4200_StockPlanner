@@ -1,0 +1,2 @@
+Lowest test RMSE: Assignment 2 forest (regression adapter). This is an observed holdout comparison, not proof of profitability.
+Best validation epoch: 1

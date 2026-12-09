@@ -1,0 +1,18 @@
+{
+  "prices": {
+    "rows": 10424,
+    "tickers": 8,
+    "first_date": "2019-01-02 00:00:00",
+    "last_date": "2023-12-29 00:00:00"
+  },
+  "news": {
+    "rows": 3480,
+    "tickers": 8,
+    "first_date": "2019-01-02 12:00:00+00:00",
+    "last_date": "2023-12-29 12:00:00+00:00"
+  },
+  "current_holdings": {
+    "DEMO01": 20,
+    "DEMO08": 10
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "orders": [
+    {
+      "step": 1,
+      "side": "BUY",
+      "ticker": "DEMO01",
+      "shares": 60,
+      "price": "29.73079",
+      "gross": "1783.84740",
+      "fee": "2.00",
+      "cash_after": "8214.15260"
+    },
+    {
+      "step": 2,
+      "side": "BUY",
+      "ticker": "DEMO02",
+      "shares": 48,
+      "price": "49.188176",
+      "gross": "2361.032448",
+      "fee": "2.00",
+      "cash_after": "5851.120152"
+    },
+    {
+      "step": 3,
+      "side": "BUY",
+      "ticker": "DEMO03",
+      "shares": 29,
+      "price": "81.869768",
+      "gross": "2374.223272",
+      "fee": "2.00",
+      "cash_after": "3474.896880"
+    },
+    {
+      "step": 4,
+      "side": "BUY",
+      "ticker": "DEMO04",
+      "shares": 40,
+      "price": "58.779546",
+      "gross": "2351.181840",
+      "fee": "2.00",
+      "cash_after": "1121.715040"
+    },
+    {
+      "step": 5,
+      "side": "BUY",
+      "ticker": "DEMO08",
+      "shares": 7,
+      "price": "135.49617",
+      "gross": "948.47319",
+      "fee": "2.00",
+      "cash_after": "171.241850"
+    }
+  ],
+  "fee_total": "10.00",
+  "cash_initial": "10000",
+  "cash_final": "171.241850",
+  "goal": {
+    "DEMO02": 48,
+    "DEMO01": 80,
+    "DEMO03": 29,
+    "DEMO08": 17,
+    "DEMO04": 40
+  },
+  "current": {
+    "DEMO01": 20,
+    "DEMO08": 10
+  },
+  "cost_model": "flat fee per nonzero ticker order; fixed quotes; sells first",
+  "asof_date": "2023-12-01"
+}

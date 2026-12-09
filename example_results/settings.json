@@ -1,0 +1,15 @@
+{
+  "validation_start": "2022-01-03",
+  "test_start": "2023-01-02",
+  "hidden": [
+    32,
+    16
+  ],
+  "learning_rate": 0.001,
+  "epochs": 60,
+  "sentiment_weight": 0.2,
+  "top_n": 5,
+  "cash": "10000",
+  "fee": "2.00",
+  "llm_enabled": false
+}
